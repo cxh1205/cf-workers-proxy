@@ -2,12 +2,31 @@
 	"name": "cf-workers-proxy",
 	"version": "0.0.0",
 	"private": true,
+	"description": "运行在 Cloudflare Workers 上的网站反向代理，通过环境变量配置要代理的站点",
+	"license": "SEE LICENSE IN LICENSE",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/cxh1205/cf-workers-proxy.git"
+	},
+	"homepage": "https://github.com/cxh1205/cf-workers-proxy#readme",
+	"bugs": {
+		"url": "https://github.com/cxh1205/cf-workers-proxy/issues"
+	},
+	"keywords": [
+		"cloudflare",
+		"workers",
+		"reverse-proxy",
+		"proxy",
+		"workerd",
+		"self-hosted"
+	],
 	"scripts": {
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev --env development",
 		"start": "wrangler dev",
 		"test": "vitest",
-		"cf-typegen": "wrangler types"
+		"cf-typegen": "wrangler types",
+		"typecheck": "tsc --noEmit -p tsconfig.json"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.8.19",

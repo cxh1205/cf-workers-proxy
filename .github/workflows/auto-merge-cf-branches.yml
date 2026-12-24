@@ -1,9 +1,7 @@
-name: Auto Merge Master to cf-* Branches (Simple)
+name: Sync Default Branch into cf-* Branches
 
 on:
   push:
-    branches:
-      - master
     paths-ignore:
       - "**.md"
       - "LICENSE"
@@ -22,18 +20,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  auto-merge:
+  merge:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
-
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
     steps:
-      - name: Checkout code
+      - name: Checkout default branch
         uses: actions/checkout@v6
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
-          ref: master
           token: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
 
       - name: Configure Git
@@ -41,63 +41,46 @@ jobs:
           git config --global user.name "GitHub Actions Bot"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Get cf- branches
-        id: get_branches
+      - name: Merge default branch into cf-* branches
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.PAT || secrets.GITHUB_TOKEN }}
         run: |
           git fetch origin
-          branches=$(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin/cf-* 2>/dev/null || true)
-          
-          if [ -z "$branches" ]; then
-            echo "No cf- branches found"
-            echo "has_cf_branches=false" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-          
-          echo "Found branches: $branches"
-          echo "branches=${branches//$'\n'/ }" >> $GITHUB_OUTPUT
-          echo "has_cf_branches=true" >> $GITHUB_OUTPUT
-
-      - name: Merge to cf- branches
-        if: steps.get_branches.outputs.has_cf_branches == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          branches=(${{ steps.get_branches.outputs.branches }})
-          echo "Processing ${#branches[@]} branches"
-          
-          for branch in "${branches[@]}"; do
-            echo "=== Processing $branch ==="
-            
-            # Checkout branch
-            git checkout -b "$branch" origin/"$branch"
-            
-            # Try merge
-            if git merge --no-ff master -m "Auto-merge master to $branch"; then
-              git push origin "$branch"
-              echo "✅ Merged successfully"
-            else
-              echo "❌ Merge failed, checking for conflicts"
-              
-              # Check if conflicts exist
-              if git status | grep -q "both modified"; then
-                echo "🔄 Creating PR for conflicts"
-                gh pr create \
-                  --base "$branch" \
-                  --head master \
-                  --title "Auto-merge master to $branch" \
-                  --body "Automatic merge failed due to conflicts. Please resolve manually." \
-                  --label "auto-merge" --label "conflict"
-              fi
-              
-              git merge --abort
+          default_branch="${{ github.event.repository.default_branch }}"
+          merged='[]'
+          for remote_branch in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin/cf-* 2>/dev/null || true); do
+            echo "=== Processing $remote_branch ==="
+            if ! git checkout -B "$remote_branch" "origin/$remote_branch"; then
+              continue
             fi
-            
-            # Cleanup
-            git checkout master
-            git branch -D "$branch"
+            if git merge --no-ff "origin/$default_branch" -m "Merge $default_branch into $remote_branch"; then
+              if git push origin "$remote_branch"; then
+                merged=$(jq -c --arg branch "$remote_branch" '. + [$branch]' <<< "$merged")
+              else
+                echo "推送 $remote_branch 失败"
+              fi
+            else
+              if git status --porcelain | grep -qE '^(UU|AA|DD|AU|DU|UD)'; then
+                echo "存在冲突，创建 Pull Request"
+                gh pr create \
+                  --base "$remote_branch" \
+                  --head "$default_branch" \
+                  --title "Merge $default_branch into $remote_branch" \
+                  --body "自动合并存在冲突，请手动解决。" || true
+              fi
+              git merge --abort || true
+              git reset --hard "origin/$remote_branch"
+            fi
+            git checkout "$default_branch"
           done
+          echo "merged=$merged" >> "$GITHUB_OUTPUT"
+          echo "Merged branches: $merged"
 
-      - name: No cf- branches
-        if: steps.get_branches.outputs.has_cf_branches == 'false'
-        run: |
-          echo "⚠️ No cf- branches found. Exiting."
+  deploy:
+    needs: merge
+    if: ${{ needs.merge.outputs.merged != '[]' && needs.merge.outputs.merged != '' }}
+    uses: ./.github/workflows/deploy-workers.yml
+    with:
+      branches: ${{ needs.merge.outputs.merged }}
+    secrets: inherit

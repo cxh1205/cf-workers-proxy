@@ -2,24 +2,6 @@ name: Build and Push Image
 
 on:
   push:
-    branches:
-      - main
-    tags:
-      - "v*"
-    paths-ignore:
-      - "**.md"
-      - "LICENSE"
-      - ".gitignore"
-      - ".editorconfig"
-      - ".vscode/**"
-      - "docs/**"
-      - ".prettierrc*"
-      - ".eslintrc*"
-      - ".github/ISSUE_TEMPLATE/**"
-      - ".github/PULL_REQUEST_TEMPLATE/**"
-  pull_request:
-    branches:
-      - main
     paths-ignore:
       - "**.md"
       - "LICENSE"
@@ -44,6 +26,13 @@ env:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    # IMAGE_NAME 取 github.repository：主仓库推送到 ghcr.io/cxh1205/cf-workers-proxy，
+    # Fork 仓库只会推送到各自的 GHCR，不会写入主仓库镜像；用户可自行设置 PUBLISH_IMAGE 变量开启构建
+    if: >-
+      ${{ vars.PUBLISH_IMAGE == 'true' &&
+          (github.event_name == 'workflow_dispatch' ||
+           github.ref == format('refs/heads/{0}', github.event.repository.default_branch) ||
+           startsWith(github.ref, 'refs/tags/v')) }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -72,7 +61,6 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=ref,event=branch
-            type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
@@ -85,16 +73,15 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
-          push: ${{ github.event_name != 'pull_request' }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Generate artifact attestation
-        if: github.event_name != 'pull_request'
         uses: actions/attest-build-provenance@v3
         with:
-          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME}}
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.build-and-push.outputs.digest }}
           push-to-registry: true

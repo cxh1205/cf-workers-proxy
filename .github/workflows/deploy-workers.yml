@@ -1,10 +1,9 @@
 name: Deploy to Cloudflare Workers
 
-# 触发条件：1. 推送到 cf- 开头的分支（过滤非业务文件变更）；2. 支持手动触发
 on:
   push:
     branches:
-      - 'cf-*'  # 仅 cf- 开头的分支推送触发
+      - 'cf-*'
     paths-ignore:
       - "**.md"
       - "LICENSE"
@@ -16,32 +15,84 @@ on:
       - ".eslintrc*"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE/**"
-  workflow_dispatch:  # 保留手动触发
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      branches:
+        description: "JSON 数组形式的分支列表"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_VERSION: 4.54.0
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  select-branches:
+    runs-on: ubuntu-latest
+    outputs:
+      branches: ${{ steps.select.outputs.branches }}
+    steps:
+      - name: Select branches
+        id: select
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_BRANCHES: ${{ inputs.branches }}
+        run: |
+          if [ -n "$INPUT_BRANCHES" ]; then
+            branches="$INPUT_BRANCHES"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            branches=$(jq -cn --arg b "${GITHUB_REF#refs/heads/}" '[$b]')
+          else
+            branches=$(gh api repos/${{ github.repository }}/branches --paginate --jq '[.[].name | select(startswith("cf-"))]')
+          fi
+          echo "branches=$branches" >> "$GITHUB_OUTPUT"
+          echo "Selected branches: $branches"
+
   deploy:
+    needs: select-branches
+    if: ${{ needs.select-branches.outputs.branches != '[]' && needs.select-branches.outputs.branches != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
-      deployments: write
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJson(needs.select-branches.outputs.branches) }}
     env:
       CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_PROXY_PASSWORD: ${{ secrets.PASSWORD }}
     steps:
-      # 检出当前推送的 cf-* 分支代码（v6 最新版，自动关联当前分支）
-      - name: Checkout cf-* branch code
+      - name: Checkout ${{ matrix.branch }}
         uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.branch }}
 
-      # 部署到 Cloudflare Workers（仅当 secrets 存在时执行）
       - name: Deploy to Cloudflare Workers
         if: ${{ env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != '' }}
         uses: cloudflare/wrangler-action@v3.1.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.54.0"
+          wranglerVersion: ${{ env.WRANGLER_VERSION }}
+          command: deploy
+
+      - name: Sync PASSWORD secret
+        if: ${{ env.CF_API_TOKEN != '' && env.CF_ACCOUNT_ID != '' && env.CF_PROXY_PASSWORD != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          jq -n --arg password "$CF_PROXY_PASSWORD" '{ PASSWORD: $password }' > worker-secrets.json
+          npx --yes wrangler@${{ env.WRANGLER_VERSION }} secret bulk worker-secrets.json
+          rm -f worker-secrets.json
+
+      - name: Notice missing Cloudflare secrets
+        if: ${{ env.CF_API_TOKEN == '' || env.CF_ACCOUNT_ID == '' }}
+        run: echo "未设置 CLOUDFLARE_API_TOKEN 或 CLOUDFLARE_ACCOUNT_ID，跳过部署"
