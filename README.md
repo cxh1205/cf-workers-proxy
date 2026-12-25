@@ -122,6 +122,7 @@ docker run -d -p 8080:8080 -e PROXY_HOSTNAME=huggingface.co cf-workers-proxy
 | `PROXY_REWRITE_JSON` | 否 | `false` | 是否改写 JSON 接口响应中的地址 |
 | `PROXY_REWRITE_DATA_BLOCKS` | 否 | `false` | 是否改写页内数据块中的地址 |
 | `PROXY_INJECT_CLIENT_SCRIPT` | 否 | `true` | 是否向 HTML 注入浏览器端脚本 |
+| `PROXY_INJECT_WORKER_SCRIPT` | 否 | `false` | 是否向 JavaScript 响应注入浏览器端脚本，用于覆盖 Web Worker 等独立作用域 |
 
 ## 域名统计脚本
 

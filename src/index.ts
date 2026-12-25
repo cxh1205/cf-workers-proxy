@@ -11,13 +11,21 @@ import {
 	选择改写方式,
 } from './rewrite';
 import { 构建上游请求头, 处理响应头, 纯文本响应 } from './headers';
-import { 注入客户端脚本 } from './client-script';
+import { 注入客户端脚本, 注入JavaScript客户端脚本 } from './client-script';
 import { 请求上游 } from './upstream';
 import { 获取默认缓存, 判定能否缓存, 生成缓存键, 生成待缓存响应, 还原缓存响应 } from './cache';
 
 const 允许的方法 = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 const 允许的方法列表 = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
 const 最大改写大小 = 8 * 1024 * 1024;
+const JavaScript类型 = new Set([
+	'text/javascript',
+	'application/javascript',
+	'application/x-javascript',
+	'text/x-javascript',
+	'text/ecmascript',
+	'application/ecmascript',
+]);
 
 /** 按顺序检查请求是否合法，不通过时返回对应的纯文本响应 */
 export function 校验请求(请求: Request): Response | null {
@@ -204,6 +212,12 @@ async function 处理请求(request: Request, env: unknown, ctx?: ExecutionConte
 			const 基础类型 = (内容类型 ?? '').split(';')[0].trim().toLowerCase();
 			if (改写方式 === 'html' && 配置.PROXY_INJECT_CLIENT_SCRIPT && 基础类型 === 'text/html') {
 				结果 = 注入客户端脚本(结果, 配置);
+			} else if (
+				配置.PROXY_INJECT_CLIENT_SCRIPT &&
+				配置.PROXY_INJECT_WORKER_SCRIPT &&
+				JavaScript类型.has(基础类型)
+			) {
+				结果 = 注入JavaScript客户端脚本(结果, 配置);
 			}
 			if (字符集 !== null && 字符集.toLowerCase() !== 'utf-8') {
 				结果 = 替换字符集声明(结果, 改写方式);

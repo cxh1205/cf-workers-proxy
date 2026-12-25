@@ -94,8 +94,10 @@ describe('缓存键与缓存读写', () => {
 		const 甲 = 生成缓存键('https://example.com/x', 'https://proxy.example', 创建配置());
 		const 乙 = 生成缓存键('https://example.com/x', 'https://proxy.example', 创建配置({ PROXY_RESOURCE_DOMAINS: ['a.example.com'] }));
 		const 丙 = 生成缓存键('https://example.com/x', 'https://proxy.example', 创建配置({ PROXY_INJECT_CLIENT_SCRIPT: false }));
+		const 丁 = 生成缓存键('https://example.com/x', 'https://proxy.example', 创建配置({ PROXY_INJECT_WORKER_SCRIPT: true }));
 		expect(甲.url).not.toBe(乙.url);
 		expect(甲.url).not.toBe(丙.url);
+		expect(甲.url).not.toBe(丁.url);
 	});
 	it('生成待缓存响应并还原', async () => {
 		const 原头 = new Headers({ 'content-type': 'text/html', 'cache-control': 'max-age=60' });

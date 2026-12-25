@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { 生成客户端脚本, 注入客户端脚本 } from '../src/client-script';
+import { 生成客户端脚本, 注入客户端脚本, 注入JavaScript客户端脚本 } from '../src/client-script';
 import { 创建配置 } from './测试辅助';
 
 const 配置 = 创建配置({
@@ -30,14 +30,15 @@ describe('生成客户端脚本', () => {
 			'setAttributeNS',
 			'XMLHttpRequest',
 			'sendBeacon',
-			'window.open',
+			'globalThis.open',
 			'WebSocket',
 			'EventSource',
 			'Worker',
 			'mousedown',
 			'contextmenu',
 			'submit',
-			'window.fetch',
+			'globalThis.fetch',
+			'__proxyClientInstalled',
 		]) {
 			expect(脚本, 接口).toContain(接口);
 		}
@@ -88,5 +89,43 @@ describe('注入客户端脚本', () => {
 	it('大小写不敏感且跳过引号中的 >', () => {
 		const 结果 = 注入客户端脚本('<HEAD data-x="a>b"><title>x</title>', 配置);
 		expect(结果.indexOf('<script data-proxy-inject>')).toBe('<HEAD data-x="a>b">'.length);
+	});
+});
+
+describe('注入 JavaScript 客户端脚本', () => {
+	it('在普通脚本开头注入客户端脚本', () => {
+		const 结果 = 注入JavaScript客户端脚本('var a = 1;', 配置);
+		expect(结果).toContain('__proxyClientInstalled');
+		expect(结果.endsWith('var a = 1;')).toBe(true);
+	});
+
+	it('保留脚本开头的 use strict 指令', () => {
+		const 结果 = 注入JavaScript客户端脚本('"use strict";\nvar a = 1;', 配置);
+		expect(结果.startsWith('"use strict";')).toBe(true);
+		expect(结果).toContain('__proxyClientInstalled');
+		expect(结果.endsWith('\nvar a = 1;')).toBe(true);
+	});
+
+	it('在 Worker 作用域中可以改写 XHR 和 fetch 地址且只安装一次', () => {
+		const 脚本 = 生成客户端脚本(配置);
+		const 记录: string[] = [];
+		class 假XHR {
+			open(_方法: string, 地址: string) {
+				记录.push('xhr:' + 地址);
+			}
+		}
+		const 假全局: Record<string, unknown> = {};
+		假全局.fetch = (地址: string) => {
+			记录.push('fetch:' + 地址);
+		};
+		const 假位置 = { origin: 'https://proxy.example', pathname: '/static/a.js' };
+		const 运行 = new Function('globalThis', 'location', 'XMLHttpRequest', 'fetch', 'URL', 'Request', 脚本);
+		运行(假全局, 假位置, 假XHR, undefined, URL, Request);
+		const 第一次fetch = 假全局.fetch as (地址: string) => void;
+		运行(假全局, 假位置, 假XHR, undefined, URL, Request);
+		expect(假全局.fetch as unknown).toBe(第一次fetch);
+		new 假XHR().open('GET', 'https://cdn.example.com/a.js');
+		第一次fetch('https://example.com/x');
+		expect(记录).toEqual(['xhr:https://proxy.example/https://cdn.example.com/a.js', 'fetch:https://proxy.example/x']);
 	});
 });

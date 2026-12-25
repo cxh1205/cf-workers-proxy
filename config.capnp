@@ -35,6 +35,7 @@ const proxyWorker :Workerd.Worker = (
     (name = "RETRY_DELAY_MS", fromEnvironment = "RETRY_DELAY_MS"),
     (name = "PROXY_REWRITE_JSON", fromEnvironment = "PROXY_REWRITE_JSON"),
     (name = "PROXY_REWRITE_DATA_BLOCKS", fromEnvironment = "PROXY_REWRITE_DATA_BLOCKS"),
-    (name = "PROXY_INJECT_CLIENT_SCRIPT", fromEnvironment = "PROXY_INJECT_CLIENT_SCRIPT")
+    (name = "PROXY_INJECT_CLIENT_SCRIPT", fromEnvironment = "PROXY_INJECT_CLIENT_SCRIPT"),
+    (name = "PROXY_INJECT_WORKER_SCRIPT", fromEnvironment = "PROXY_INJECT_WORKER_SCRIPT")
   ]
 );

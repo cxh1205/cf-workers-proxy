@@ -19,6 +19,7 @@ export interface ProxyConfig {
 	PROXY_REWRITE_JSON: boolean;
 	PROXY_REWRITE_DATA_BLOCKS: boolean;
 	PROXY_INJECT_CLIENT_SCRIPT: boolean;
+	PROXY_INJECT_WORKER_SCRIPT: boolean;
 	/** 派生字段：主站与所有允许用路径前缀形式访问的主机 */
 	ALLOWED_PATH_HOSTS: Set<string>;
 }
@@ -143,6 +144,7 @@ const 配置Schema = z.object({
 	PROXY_REWRITE_JSON: 布尔参数(false),
 	PROXY_REWRITE_DATA_BLOCKS: 布尔参数(false),
 	PROXY_INJECT_CLIENT_SCRIPT: 布尔参数(true),
+	PROXY_INJECT_WORKER_SCRIPT: 布尔参数(false),
 });
 
 export function 解析配置(env: unknown): ProxyConfig {
@@ -175,6 +177,7 @@ export function 解析配置(env: unknown): ProxyConfig {
 		PROXY_REWRITE_JSON: 原始.PROXY_REWRITE_JSON,
 		PROXY_REWRITE_DATA_BLOCKS: 原始.PROXY_REWRITE_DATA_BLOCKS,
 		PROXY_INJECT_CLIENT_SCRIPT: 原始.PROXY_INJECT_CLIENT_SCRIPT,
+		PROXY_INJECT_WORKER_SCRIPT: 原始.PROXY_INJECT_WORKER_SCRIPT,
 		ALLOWED_PATH_HOSTS: 主机集合,
 	};
 	return 配置;

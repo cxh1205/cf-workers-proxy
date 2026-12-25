@@ -93,6 +93,7 @@ export function 生成配置签名(配置: ProxyConfig): string {
     配置.PROXY_REWRITE_JSON,
     配置.PROXY_REWRITE_DATA_BLOCKS,
     配置.PROXY_INJECT_CLIENT_SCRIPT,
+    配置.PROXY_INJECT_WORKER_SCRIPT,
   ]);
   let 哈希 = 0x811c9dc5;
   for (let i = 0; i < 文本.length; i++) {

@@ -14,6 +14,8 @@ export function 生成客户端脚本(配置: ProxyConfig): string {
 
 const 脚本模板 = `(function () {
 	'use strict';
+	if (globalThis.__proxyClientInstalled) return;
+	globalThis.__proxyClientInstalled = true;
 	var 规则 = __PROXY_RULES_JSON__;
 	var 代理源 = location.origin;
 	var 主站 = 规则.主站;
@@ -162,7 +164,7 @@ const 脚本模板 = `(function () {
 		['HTMLBaseElement', ['href']]
 	];
 
-	元素属性列表.forEach(function (条目) {
+	if (typeof window !== 'undefined') 元素属性列表.forEach(function (条目) {
 		var 构造 = window[条目[0]];
 		if (typeof 构造 !== 'function' || !构造.prototype) return;
 		条目[1].forEach(function (属性) {
@@ -223,9 +225,9 @@ const 脚本模板 = `(function () {
 		}, true);
 	}
 
-	if (typeof window.fetch === 'function') {
-		var 原fetch = window.fetch;
-		window.fetch = function (输入, 初始化) {
+	if (typeof globalThis.fetch === 'function') {
+		var 原fetch = globalThis.fetch;
+		globalThis.fetch = function (输入, 初始化) {
 			try {
 				var 原地址 = typeof Request !== 'undefined' && 输入 instanceof Request ? 输入.url : String(输入);
 				var 新地址 = 转发地址(原地址);
@@ -261,9 +263,9 @@ const 脚本模板 = `(function () {
 		};
 	}
 
-	if (typeof window.open === 'function') {
-		var 原open = window.open;
-		window.open = function (地址) {
+	if (typeof globalThis.open === 'function') {
+		var 原open = globalThis.open;
+		globalThis.open = function (地址) {
 			var 参数 = Array.prototype.slice.call(arguments);
 			if (typeof 地址 === 'string') {
 				var 新地址 = 转发地址(地址);
@@ -297,10 +299,10 @@ const 脚本模板 = `(function () {
 	}
 
 	['WebSocket', 'EventSource', 'Worker'].forEach(function (名称) {
-		var 构造 = window[名称];
+		var 构造 = globalThis[名称];
 		if (typeof 构造 !== 'function') return;
 		try {
-			window[名称] = new Proxy(构造, {
+			globalThis[名称] = new Proxy(构造, {
 				construct: function (目标, 参数, 新目标) {
 					if (参数.length > 0 && typeof 参数[0] === 'string') {
 						var 新地址 = 转发地址(参数[0]);
@@ -328,6 +330,14 @@ export function 注入客户端脚本(html: string, 配置: ProxyConfig): string
 	}
 	if (位置 === -1) 位置 = 0;
 	return html.slice(0, 位置) + 脚本标签 + html.slice(位置);
+}
+
+/** 把客户端脚本注入 JavaScript 响应开头，用于 Web Worker 等独立作用域 */
+export function 注入JavaScript客户端脚本(js: string, 配置: ProxyConfig): string {
+	const 脚本 = 生成客户端脚本(配置);
+	const 指令匹配 = /^(\s*(?:\/\/[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/\s*)*['"]use strict['"]\s*;?)/.exec(js);
+	if (指令匹配) return 指令匹配[0] + 脚本 + js.slice(指令匹配[0].length);
+	return 脚本 + js;
 }
 
 function 查找开始标签结束位置(html: string, 标签名: string): number {

@@ -288,6 +288,15 @@ describe('响应体改写', () => {
 		expect(文本).not.toContain('data-proxy-inject');
 	});
 
+	it('开启 WORKER 脚本注入时向 JS 响应开头注入客户端脚本', async () => {
+		安装上游(() => new Response('var a = "https://example.com/x";', { status: 200, headers: { 'content-type': 'text/javascript; charset=utf-8' } }));
+		const 开启 = await (await 发请求('/a.js', 创建环境({ PROXY_INJECT_WORKER_SCRIPT: 'true' }))).text();
+		expect(开启).toContain('__proxyClientInstalled');
+		expect(开启).toContain('var a = "https://proxy.example/x";');
+		const 关闭 = await (await 发请求('/a.js', 创建环境({ PROXY_INJECT_WORKER_SCRIPT: 'false' }))).text();
+		expect(关闭).not.toContain('__proxyClientInstalled');
+	});
+
 	it('JS、CSS、SVG 整体改写，text/plain 不改写', async () => {
 		const 资源环境 = 创建环境({ PROXY_RESOURCE_DOMAINS: ['cdn.example.com'] });
 		安装上游(

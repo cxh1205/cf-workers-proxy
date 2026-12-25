@@ -17,6 +17,7 @@ describe('配置解析', () => {
 		expect(配置.PROXY_REWRITE_JSON).toBe(false);
 		expect(配置.PROXY_REWRITE_DATA_BLOCKS).toBe(false);
 		expect(配置.PROXY_INJECT_CLIENT_SCRIPT).toBe(true);
+		expect(配置.PROXY_INJECT_WORKER_SCRIPT).toBe(false);
 		expect([...配置.ALLOWED_PATH_HOSTS].sort()).toEqual(['example.com']);
 		expect('PROXY_DOMAINS' in 配置).toBe(false);
 	});
@@ -100,15 +101,17 @@ describe('配置解析', () => {
 	});
 
 	it('布尔参数支持 boolean 和字符串', () => {
-		expect(解析配置(创建环境({ PROXY_REWRITE_JSON: true, PROXY_REWRITE_DATA_BLOCKS: 'TRUE', PROXY_INJECT_CLIENT_SCRIPT: '1' }))).toMatchObject({
+		expect(解析配置(创建环境({ PROXY_REWRITE_JSON: true, PROXY_REWRITE_DATA_BLOCKS: 'TRUE', PROXY_INJECT_CLIENT_SCRIPT: '1', PROXY_INJECT_WORKER_SCRIPT: 'true' }))).toMatchObject({
 			PROXY_REWRITE_JSON: true,
 			PROXY_REWRITE_DATA_BLOCKS: true,
 			PROXY_INJECT_CLIENT_SCRIPT: true,
+			PROXY_INJECT_WORKER_SCRIPT: true,
 		});
-		expect(解析配置(创建环境({ PROXY_REWRITE_JSON: 'false', PROXY_REWRITE_DATA_BLOCKS: 'yes', PROXY_INJECT_CLIENT_SCRIPT: '0' }))).toMatchObject({
+		expect(解析配置(创建环境({ PROXY_REWRITE_JSON: 'false', PROXY_REWRITE_DATA_BLOCKS: 'yes', PROXY_INJECT_CLIENT_SCRIPT: '0', PROXY_INJECT_WORKER_SCRIPT: '0' }))).toMatchObject({
 			PROXY_REWRITE_JSON: false,
 			PROXY_REWRITE_DATA_BLOCKS: false,
 			PROXY_INJECT_CLIENT_SCRIPT: false,
+			PROXY_INJECT_WORKER_SCRIPT: false,
 		});
 		expect(解析配置(创建环境({ PROXY_INJECT_CLIENT_SCRIPT: '' })).PROXY_INJECT_CLIENT_SCRIPT).toBe(true);
 	});
