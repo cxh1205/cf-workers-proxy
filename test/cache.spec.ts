@@ -6,7 +6,7 @@ import {
 	生成待缓存响应,
 	还原缓存响应,
 } from '../src/cache';
-import { 安装内存缓存 } from './测试辅助';
+import { 创建配置, 安装内存缓存 } from './测试辅助';
 
 let 还原: (() => void) | null = null;
 afterEach(() => {
@@ -90,6 +90,13 @@ describe('缓存键与缓存读写', () => {
 		);
 	});
 
+	it('配置变化时缓存键随之变化', () => {
+		const 甲 = 生成缓存键('https://example.com/x', 'https://proxy.example', 创建配置());
+		const 乙 = 生成缓存键('https://example.com/x', 'https://proxy.example', 创建配置({ PROXY_RESOURCE_DOMAINS: ['a.example.com'] }));
+		const 丙 = 生成缓存键('https://example.com/x', 'https://proxy.example', 创建配置({ PROXY_INJECT_CLIENT_SCRIPT: false }));
+		expect(甲.url).not.toBe(乙.url);
+		expect(甲.url).not.toBe(丙.url);
+	});
 	it('生成待缓存响应并还原', async () => {
 		const 原头 = new Headers({ 'content-type': 'text/html', 'cache-control': 'max-age=60' });
 		const 待缓存 = 生成待缓存响应('content', 原头, 120);

@@ -111,7 +111,7 @@ async function 处理请求(request: Request, env: unknown, ctx?: ExecutionConte
 		缓存 !== null && 方法 === 'GET' && !携带敏感头 && !request.headers.has('upgrade');
 	let 缓存键: Request | null = null;
 	if (允许使用缓存 && 缓存) {
-		缓存键 = 生成缓存键(目标地址, 代理源);
+		缓存键 = 生成缓存键(目标地址, 代理源, 配置);
 		try {
 			const 命中缓存 = await 缓存.match(缓存键);
 			if (命中缓存) return 还原缓存响应(命中缓存);

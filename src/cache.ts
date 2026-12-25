@@ -1,3 +1,5 @@
+import type { ProxyConfig } from './config';
+
 const 静态资源扩展名 = new Set([
 	'css', 'js', 'mjs', 'map', 'wasm', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'ico', 'bmp', 'tif', 'tiff',
 	'woff', 'woff2', 'eot', 'ttf', 'otf', 'mp4', 'webm', 'ogv', 'mp3', 'ogg', 'oga', 'wav', 'm4a', 'flac', 'pdf', 'zip',
@@ -80,10 +82,31 @@ export function 判定能否缓存(响应: Response, 路径: string, 携带敏�
 	return { 可缓存: true, 存活秒数: 存活 };
 }
 
-/** 生成 https://cache.internal/<编码后的目标地址>?origin=<编码后的代理源> 作为缓存键 */
-export function 生成缓存键(目标地址: URL | string, 代理源: string): Request {
-	const 地址 = typeof 目标地址 === 'string' ? 目标地址 : 目标地址.href;
-	return new Request(`https://cache.internal/${encodeURIComponent(地址)}?origin=${encodeURIComponent(代理源)}`);
+/** 计算影响改写结果的配置签名（FNV-1a 32 位），配置变化时缓存键随之变化 */
+export function 生成配置签名(配置: ProxyConfig): string {
+  const 文本 = JSON.stringify([
+    'cfg1',
+    配置.PROXY_HOSTNAME,
+    配置.PROXY_PROTOCOL,
+    配置.PROXY_RESOURCE_DOMAINS,
+    配置.PROXY_REDIRECT_DOMAINS,
+    配置.PROXY_REWRITE_JSON,
+    配置.PROXY_REWRITE_DATA_BLOCKS,
+    配置.PROXY_INJECT_CLIENT_SCRIPT,
+  ]);
+  let 哈希 = 0x811c9dc5;
+  for (let i = 0; i < 文本.length; i++) {
+    哈希 ^= 文本.charCodeAt(i);
+    哈希 = Math.imul(哈希, 0x01000193) >>> 0;
+  }
+  return 哈希.toString(16).padStart(8, '0');
+}
+
+/** 生成 https://cache.internal/<编码后的目标地址>?origin=<编码后的代理源>&cfg=<配置签名> 作为缓存键 */
+export function 生成缓存键(目标地址: URL | string, 代理源: string, 配置?: ProxyConfig): Request {
+  const 地址 = typeof 目标地址 === 'string' ? 目标地址 : 目标地址.href;
+  const 签名 = 配置 ? `&cfg=${生成配置签名(配置)}` : '';
+  return new Request(`https://cache.internal/${encodeURIComponent(地址)}?origin=${encodeURIComponent(代理源)}${签名}`);
 }
 
 /** 生成写入缓存的副本 */
