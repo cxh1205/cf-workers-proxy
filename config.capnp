@@ -26,7 +26,6 @@ const proxyWorker :Workerd.Worker = (
     (name = "PROXY_PROTOCOL", fromEnvironment = "PROXY_PROTOCOL"),
     (name = "PROXY_RESOURCE_DOMAINS", fromEnvironment = "PROXY_RESOURCE_DOMAINS"),
     (name = "PROXY_REDIRECT_DOMAINS", fromEnvironment = "PROXY_REDIRECT_DOMAINS"),
-    (name = "PROXY_DOMAINS", fromEnvironment = "PROXY_DOMAINS"),
     (name = "WECHAT_CHECK_FILE_NAME", fromEnvironment = "WECHAT_CHECK_FILE_NAME"),
     (name = "WECHAT_CHECK_FILE_CONTENT", fromEnvironment = "WECHAT_CHECK_FILE_CONTENT"),
     (name = "WECHAT_CHECK_FILE_MODIFY_TIME", fromEnvironment = "WECHAT_CHECK_FILE_MODIFY_TIME"),

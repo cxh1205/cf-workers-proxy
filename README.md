@@ -112,7 +112,6 @@ docker run -d -p 8080:8080 -e PROXY_HOSTNAME=huggingface.co cf-workers-proxy
 | `PROXY_PROTOCOL` | 否 | `https://` | `http://` 或 `https://` |
 | `PROXY_RESOURCE_DOMAINS` | 否 | `[]` | 允许用路径前缀形式访问的主机 |
 | `PROXY_REDIRECT_DOMAINS` | 否 | `{}` | 跳转域名替换映射（只作用于 `<a>`/`<area>` 的 `href`） |
-| `PROXY_DOMAINS` | 否 | 无 | 旧名称，仅为兼容保留 |
 | `WECHAT_CHECK_FILE_NAME` | 否 | 无 | 微信验证文件名 |
 | `WECHAT_CHECK_FILE_CONTENT` | 否 | 无 | 微信验证文件内容 |
 | `WECHAT_CHECK_FILE_MODIFY_TIME` | 否 | 无 | 微信验证文件 Last-Modified |

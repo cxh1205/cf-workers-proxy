@@ -147,13 +147,10 @@ describe('配置解析', () => {
 		expect(() => 解析配置(创建环境({ PROXY_REDIRECT_DOMAINS: { 'a.example.com': 'user@host.com' } }))).toThrow(/代理参数设置错误/);
 	});
 
-	it('新名称未设置或为空时回退旧名称 PROXY_DOMAINS', () => {
-		expect(解析配置(创建环境({ PROXY_DOMAINS: { 'old.example.com': 'new.example.net' } })).PROXY_REDIRECT_DOMAINS).toEqual({
-			'old.example.com': 'new.example.net',
-		});
+	it('旧名称 PROXY_DOMAINS 不再生效', () => {
 		expect(
-			解析配置(创建环境({ PROXY_REDIRECT_DOMAINS: {}, PROXY_DOMAINS: { 'old.example.com': 'new.example.net' } })).PROXY_REDIRECT_DOMAINS,
-		).toEqual({ 'old.example.com': 'new.example.net' });
+			解析配置(创建环境({ PROXY_DOMAINS: { 'old.example.com': 'new.example.net' } })).PROXY_REDIRECT_DOMAINS,
+		).toEqual({});
 		expect(
 			解析配置(创建环境({ PROXY_REDIRECT_DOMAINS: { 'a.com': 'b.com' }, PROXY_DOMAINS: { 'old.com': 'new.com' } })).PROXY_REDIRECT_DOMAINS,
 		).toEqual({ 'a.com': 'b.com' });

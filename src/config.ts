@@ -134,7 +134,6 @@ const 配置Schema = z.object({
 		(val ?? []).map((项) => 项.trim().toLowerCase()).filter((项) => 项 !== ''),
 	),
 	PROXY_REDIRECT_DOMAINS: flexibleJson(z.record(z.string(), z.string())).transform((val) => 规范化跳转映射(val ?? {})),
-	PROXY_DOMAINS: flexibleJson(z.record(z.string(), z.string())).transform((val) => 规范化跳转映射(val ?? {})),
 	WECHAT_CHECK_FILE_NAME: z.preprocess((val) => (未设置(val) ? undefined : val), z.string().optional()),
 	WECHAT_CHECK_FILE_CONTENT: z.preprocess((val) => (未设置(val) ? undefined : val), z.string().optional()),
 	WECHAT_CHECK_FILE_MODIFY_TIME: z.preprocess((val) => (未设置(val) ? undefined : val), z.string().optional()),
@@ -159,7 +158,6 @@ export function 解析配置(env: unknown): ProxyConfig {
 		throw new Error(`代理参数设置错误：${详情}`);
 	}
 	const 原始 = 结果.data;
-	const 跳转域名 = Object.keys(原始.PROXY_REDIRECT_DOMAINS).length > 0 ? 原始.PROXY_REDIRECT_DOMAINS : 原始.PROXY_DOMAINS;
 	const 主机集合 = new Set<string>([原始.PROXY_HOSTNAME, ...原始.PROXY_RESOURCE_DOMAINS]);
 	const 配置: ProxyConfig = {
 		ENVIRONMENT: 原始.ENVIRONMENT,
@@ -167,7 +165,7 @@ export function 解析配置(env: unknown): ProxyConfig {
 		PROXY_HOSTNAME: 原始.PROXY_HOSTNAME,
 		PROXY_PROTOCOL: 原始.PROXY_PROTOCOL,
 		PROXY_RESOURCE_DOMAINS: 原始.PROXY_RESOURCE_DOMAINS,
-		PROXY_REDIRECT_DOMAINS: 跳转域名,
+		PROXY_REDIRECT_DOMAINS: 原始.PROXY_REDIRECT_DOMAINS,
 		WECHAT_CHECK_FILE_NAME: 原始.WECHAT_CHECK_FILE_NAME,
 		WECHAT_CHECK_FILE_CONTENT: 原始.WECHAT_CHECK_FILE_CONTENT,
 		WECHAT_CHECK_FILE_MODIFY_TIME: 原始.WECHAT_CHECK_FILE_MODIFY_TIME,
